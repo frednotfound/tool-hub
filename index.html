@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具箱</title>
+<meta name="description" content="自製網頁工具的啟動台">
+<meta name="theme-color" content="#f7f6f3">
+<script>
+/* 畫面出現之前先套好上次的配色，避免閃一下白底 */
+(function () {
+  var d = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)').matches, l = {};
+  try { l = JSON.parse(localStorage.getItem('toolhub:look')) || {}; } catch (e) {}
+  var auto = !l.theme || l.theme === 'auto', t = auto ? (dark ? 'charcoal' : 'warm') : l.theme;
+  d.dataset.theme = t;
+  function put(o) { for (var k in o) d.style.setProperty(k, o[k]); }
+  put(l.light); if (auto ? dark : t === 'charcoal' || t === 'ink') put(l.dark);
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="工具箱">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>工具箱</h1>
+  <label class="search">
+    <span id="searchIcon"></span>
+    <input id="q" type="search" placeholder="搜尋工具" aria-label="搜尋工具" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <kbd>/</kbd>
+  </label>
+  <button class="icon-btn" id="open" type="button" aria-label="設定"></button>
+</header>
+<nav class="pills" id="pills" aria-label="分類"></nav>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+<noscript><p class="empty">這個頁面需要開啟 JavaScript。</p></noscript>
+</body>
+</html>

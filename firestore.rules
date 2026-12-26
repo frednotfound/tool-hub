@@ -1,0 +1,44 @@
+// ⚠️ 不要拿這個檔案整份覆蓋！你的 Firebase 專案裡還有 RSS 閱讀器、分帳小幫手的規則。
+// 請只複製下面「工具啟動台」這一段，貼進原本規則的
+//   match /databases/{database}/documents {  ← 這一行的下面
+// 然後把 UID 換成你自己的（登入後，設定面板會顯示並可一鍵複製）。
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ───── 工具啟動台 開始 ─────
+    function toolHubOwner() {
+      return request.auth != null && request.auth.uid == '把你的UID貼在這裡';
+    }
+    function toolHubText(d, key, max) {
+      return d[key] is string && d[key].size() <= max;
+    }
+    // 所有人可讀；只有你能寫，而且欄位格式不對就拒收（防誤寫）
+    match /tool_hub_items/{id} {
+      allow read: if true;
+      allow delete: if toolHubOwner();
+      allow create, update: if toolHubOwner()
+        && request.resource.data.keys().hasOnly(['name', 'url', 'category', 'desc', 'icon', 'newTab', 'pinned', 'order'])
+        && toolHubText(request.resource.data, 'name', 40) && request.resource.data.name.size() > 0
+        && toolHubText(request.resource.data, 'url', 500) && request.resource.data.url.matches('^https?://.+')
+        && toolHubText(request.resource.data, 'category', 20)
+        && toolHubText(request.resource.data, 'desc', 60)
+        && toolHubText(request.resource.data, 'icon', 30)
+        && request.resource.data.newTab is bool
+        && request.resource.data.pinned is bool
+        && request.resource.data.order is int;
+    }
+    // 版本號與外觀設定都放在 main 這一份；不開放刪除
+    match /tool_hub_config/{id} {
+      allow get: if id == 'main' || toolHubOwner();
+      allow create, update: if toolHubOwner() && id == 'main'
+        && request.resource.data.keys().hasOnly(['rev', 'theme', 'css'])
+        && toolHubText(request.resource.data, 'rev', 40)
+        && (!('theme' in request.resource.data) || toolHubText(request.resource.data, 'theme', 20))
+        && (!('css' in request.resource.data) || toolHubText(request.resource.data, 'css', 4000));
+    }
+    // ───── 工具啟動台 結束 ─────
+
+  }
+}
