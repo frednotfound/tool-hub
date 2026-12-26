@@ -15,7 +15,7 @@ let cat = '';
 function render() {
   const keep = document.activeElement?.closest?.('.card')?.dataset.id;
   const items = sorted(state.items);
-  const cats = [...new Set([...state.items].sort((a, b) => a.order - b.order).map(t => t.category).filter(Boolean))];
+  const cats = [...new Set(state.items.map(t => t.category).filter(Boolean))];
   if (!cats.includes(cat)) cat = '';
   pills.innerHTML = ['', ...cats].map(c => `<button class="pill" type="button" data-cat="${esc(c)}">${esc(c || '全部')}</button>`).join('');
   grid.innerHTML = items.map(t => `<a class="card" href="${esc(safeUrl(t.url))}" data-id="${esc(t.id)}" data-cat="${esc(t.category)}" data-text="${esc(norm(`${t.name} ${t.desc} ${t.category}`))}"${t.newTab ? ' target="_blank" rel="noopener"' : ''}>

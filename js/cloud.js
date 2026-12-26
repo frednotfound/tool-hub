@@ -121,11 +121,14 @@ async function once() {
       return setStatus('idle');
     }
 
-    // 3. 有還沒上傳的改動：疊在最新版本上，再一次整批寫入（全成功或全失敗）
+    // 3. 有還沒上傳的改動：先疊在最新版本上（登入失效也看得到新資料），再一次整批寫入（全成功或全失敗）
+    if (remoteIsNewer) {
+      const n = store.edits, remote = await fetchItems();
+      if (n !== store.edits) { again = true; return; }
+      store.applyRemote(store.overlay(remote), cfg.rev);
+    }
     const auth = await token();
-    const n = store.edits;
-    const items = remoteIsNewer ? store.overlay(await fetchItems()) : state.items;
-    if (n !== store.edits) { again = true; return; }
+    const n = store.edits, items = state.items;
     const { set, del, look } = state.pending;
     const rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const conf = look ? { rev, theme: state.look.theme, css: state.look.css } : { rev };

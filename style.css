@@ -30,7 +30,7 @@
   --danger: light-dark(#a8402f, #e39a8b);
   --backdrop: rgb(0 0 0 / .32);
 
-  --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-full: 99px;
+  --r-s: 8px; --r-m: 12px; --r-full: 99px;
   --shadow: 0 8px 30px rgb(0 0 0 / .14);
   --fast: 120ms; --slow: 200ms; --ease: cubic-bezier(.2, .7, .3, 1);
   --z-toast: 10;

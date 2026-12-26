@@ -18,7 +18,7 @@ const byOrder = () => [...state.items].sort((a, b) => a.order - b.order);
 
 /* ───── 開關 ───── */
 export function openPanel() {
-  editing = null; dirty = false;
+  editing = null; dirty = false; problem = '';
   draw(); panel.showModal();
   if (!store.LOCAL_MODE) cloud.loadAuth().then(refreshUser, () => {}); // 先備好，按登入時才不會被擋彈窗
 }
@@ -34,6 +34,8 @@ function leave(close) {
   if (close) panel.close();
 }
 panel.addEventListener('cancel', e => { e.preventDefault(); leave(!editing); });
+// Chrome 連按 Esc 時會跳過 cancel 直接關閉，所以按鍵也要自己攔
+panel.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); leave(!editing); } });
 panel.addEventListener('pointerdown', e => { if (e.target === panel && e.clientX < panel.getBoundingClientRect().left) leave(true); });
 
 function askDiscard(close) {
@@ -70,7 +72,6 @@ const actions = {
   close: () => leave(true),
   back: () => leave(false),
   add: () => startEdit(null),
-  retry: () => cloud.sync(),
   async signin(b) {
     b.disabled = true; problem = '';
     try { await cloud.signIn(); }
@@ -90,7 +91,7 @@ const actions = {
     catch { problem = '連不上雲端，請檢查網路後再試一次。'; }
     draw();
   },
-  async signout() { await cloud.signOut().catch(() => {}); uid = ''; draw(); },
+  async signout() { problem = ''; await cloud.signOut().catch(() => {}); uid = ''; draw(); },
   async copyuid() { try { await navigator.clipboard.writeText(uid); toast('已複製 UID'); } catch { toast('無法自動複製，請長按選取'); } },
   export: exportJson,
   import: () => $('#file').click(),
@@ -137,18 +138,19 @@ function saveWithUndo(items, text) {
 }
 
 /* ───── 排序：拖曳（滑鼠、觸控共用）與鍵盤上下鍵 ───── */
-const readOrder = () => { const map = new Map(state.items.map(t => [t.id, t])); return [...$('#list').children].map(li => map.get(li.dataset.id)); };
+// 以現有資料為準、畫面只提供順序：拖曳途中才同步進來的工具不在畫面上，不能當成被刪除
+const readOrder = () => { const at = new Map([...$('#list').children].map((li, i) => [li.dataset.id, i])); return byOrder().sort((a, b) => (at.get(a.id) ?? 1e9) - (at.get(b.id) ?? 1e9)); };
 panel.addEventListener('pointerdown', e => {
   const grip = e.target.closest('.grip');
   if (!grip || e.button) return;
   const li = grip.closest('li'), body = $('.body');
-  let y = e.clientY, frame;
+  let y = e.clientY, moved = false, frame;
   const grab = y - li.getBoundingClientRect().top;
   grip.setPointerCapture(e.pointerId);
   li.classList.add('drag');
   const place = () => { // 只移動旁邊的項目，被拖的那個不能搬動，否則瀏覽器會中斷拖曳
     const box = body.getBoundingClientRect();
-    if (y < box.top + 64) body.scrollTop -= 8; else if (y > box.bottom - 64) body.scrollTop += 8; // 拖到邊緣自動捲動
+    if (moved && y < box.top + 64) body.scrollTop -= 8; else if (moved && y > box.bottom - 64) body.scrollTop += 8; // 拖到邊緣自動捲動
     li.style.transform = '';
     let top = li.getBoundingClientRect().top;
     const mid = y - grab + li.offsetHeight / 2;
@@ -159,7 +161,7 @@ panel.addEventListener('pointerdown', e => {
     frame = requestAnimationFrame(place);
   };
   frame = requestAnimationFrame(place);
-  const onMove = ev => { y = ev.clientY; };
+  const onMove = ev => { if (Math.abs(ev.clientY - e.clientY) > 4) moved = true; y = ev.clientY; };
   const end = () => {
     cancelAnimationFrame(frame);
     grip.removeEventListener('pointermove', onMove);
@@ -179,8 +181,8 @@ panel.addEventListener('keydown', e => {
 });
 function commitOrder(id) {
   const next = readOrder();
-  if (next.some((t, i) => t.id !== byOrder()[i].id)) save(next);
-  $(`#list [data-id="${CSS.escape(id)}"] .grip`)?.focus({ preventScroll: false });
+  if (next.some((t, i) => t.id !== byOrder()[i].id)) save(next); else draw();
+  $(`#list [data-id="${CSS.escape(id)}"] .grip`)?.focus();
 }
 
 /* ───── 新增／編輯表單 ───── */

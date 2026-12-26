@@ -33,7 +33,7 @@ const saveLook = () => write('look', { ...state.look, ...compileLook(state.look)
 export const canEdit = () => LOCAL_MODE || state.owner;
 export const hasPending = () => !LOCAL_MODE && (state.pending.set.length > 0 || state.pending.del.length > 0 || state.pending.look);
 export const sorted = items => [...items].sort((a, b) => (b.pinned - a.pinned) || (a.order - b.order));
-export const setOwner = v => { state.owner = v; write('owner', v); emit('owner'); };
+export const setOwner = v => { state.owner = v; write('owner', v); };
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -109,11 +109,11 @@ export function parseCss(css) {
   }
   return out;
 }
-export const COLOR_VARS = ['--bg', '--surface', '--surface-hover', '--border', '--text', '--text-muted', '--accent', '--accent-subtle', '--on-accent'];
+const COLOR_VARS = ['--bg', '--surface', '--surface-hover', '--border', '--text', '--text-muted', '--accent', '--accent-subtle', '--on-accent'];
 
 // 任何 CSS 顏色 → [r, g, b]
 const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
-export function rgb(name) {
+function rgb(name) {
   const probe = document.createElement('i');
   probe.style.color = `var(${name})`;
   document.documentElement.append(probe);
@@ -147,7 +147,7 @@ export function changeLook(patch) {
   Object.assign(state.look, patch);
   if (!canEdit()) state.look.sync = false; // 訪客改的外觀只留在自己的裝置
   saveLook(); applyLook();
-  if (state.look.sync && !LOCAL_MODE) { state.pending.look = true; edits++; savePending(); }
+  if (!LOCAL_MODE) { state.pending.look = state.look.sync; edits++; savePending(); }
   emit('look');
 }
 export function applyRemoteLook({ theme, css }) {
@@ -159,6 +159,6 @@ export function applyRemoteLook({ theme, css }) {
 // 同一台電腦開了兩個分頁時，另一頁的改動直接跟上。
 addEventListener('storage', e => {
   if (e.key && !e.key.startsWith('toolhub:')) return;
-  Object.assign(state, load());
+  Object.assign(state, load()); edits++; // 讓這一頁正在跑的同步重來，才不會用舊資料蓋掉另一頁的改動
   applyLook(); emit('items'); emit('look');
 });
